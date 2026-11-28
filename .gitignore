@@ -1,0 +1,4 @@
+# Only the website folder is published to GitHub. Everything else in C:\VS stays private.
+/*
+!/.gitignore
+!/cv-site/
