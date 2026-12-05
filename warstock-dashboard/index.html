@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse Availability & Turnover</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --surface-2: #eef1f5; --line: #e2e5ea;
+  --text: #16181d; --text-2: #5d6370; --accent: #257de0; --accent-soft: #e3effc; --accent-ink: #1757ac;
+  --s1: #257de0; --s2: #f47230; --grid: #e9ecf0;
+  --warn-bg: #fff4dd; --warn-ink: #8a5a00; --bad-bg: #fde7e7; --bad-ink: #a52a2a; --good-ink: #0a7a32;
+  --shadow: 0 1px 2px rgba(16,24,40,.04), 0 2px 10px rgba(16,24,40,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --surface: #191c21; --surface-2: #23272e; --line: #2c3139;
+    --text: #eceef2; --text-2: #9aa1ad; --accent: #4b9cf0; --accent-soft: #1b2c42; --accent-ink: #8cc0f7;
+    --s1: #338ced; --s2: #e76624; --grid: #262a31;
+    --warn-bg: #3a2f14; --warn-ink: #f2c75c; --bad-bg: #3d1d1d; --bad-ink: #f19a9a; --good-ink: #4fd17f;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 2px 10px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --surface: #191c21; --surface-2: #23272e; --line: #2c3139;
+  --text: #eceef2; --text-2: #9aa1ad; --accent: #4b9cf0; --accent-soft: #1b2c42; --accent-ink: #8cc0f7;
+  --s1: #338ced; --s2: #e76624; --grid: #262a31;
+  --warn-bg: #3a2f14; --warn-ink: #f2c75c; --bad-bg: #3d1d1d; --bad-ink: #f19a9a; --good-ink: #4fd17f;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 2px 10px rgba(0,0,0,.25);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+h1 { font-size: 22px; letter-spacing: -.02em; margin: 0; }
+.sub { color: var(--text-2); font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+button { font: inherit; color: inherit; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 7px 12px; cursor: pointer; font-weight: 500; }
+.btn:hover { background: var(--surface-2); }
+.btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Slicers */
+.slicers { display: grid; grid-template-columns: 1.35fr 1fr 1.4fr auto; gap: 12px; padding: 14px; margin-bottom: 16px; align-items: end; }
+.slicer label.lbl { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+.dates { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+input[type=date], .search { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; }
+input[type=date] { color-scheme: light dark; }
+.chips { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--text-2); }
+.chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.ms { position: relative; }
+.ms-btn { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 7px 10px; cursor: pointer; }
+.ms-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.ms-panel { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: max(100%, 340px); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.18); padding: 10px; display: none; }
+.ms.open .ms-panel { display: block; }
+.ms-panel .search { width: 100%; margin-bottom: 8px; }
+.ms-actions { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: var(--text-2); }
+.ms-actions button { border: 0; background: none; color: var(--accent-ink); cursor: pointer; font-weight: 600; padding: 0; }
+.ms-list { max-height: 280px; overflow-y: auto; }
+.ms-item { display: flex; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 7px; cursor: pointer; font-size: 13px; }
+.ms-item:hover { background: var(--surface-2); }
+.ms-item input { accent-color: var(--accent); margin: 0; }
+.ms-item small { color: var(--text-2); margin-left: auto; padding-left: 8px; white-space: nowrap; }
+.ms-more { color: var(--text-2); font-size: 12px; padding: 6px; }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+.kpi { padding: 14px 16px; }
+.kpi .k { font-size: 12px; color: var(--text-2); font-weight: 600; }
+.kpi .v { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; margin: 4px 0 2px; }
+.kpi .d { font-size: 12px; color: var(--text-2); }
+
+/* Charts */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.chart-card { padding: 14px 16px 10px; }
+.chart-card h2, .table-card h2 { font-size: 14px; margin: 0 0 2px; }
+.chart-card p { margin: 0 0 8px; color: var(--text-2); font-size: 12px; }
+.chart-box { position: relative; height: 240px; }
+
+/* Table */
+.table-card { padding: 14px 16px; }
+.table-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th { text-align: right; font-size: 12px; color: var(--text-2); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line);
+  cursor: pointer; white-space: nowrap; user-select: none; }
+th:nth-child(-n+3), td:nth-child(-n+3) { text-align: left; }
+th.sorted { color: var(--text); }
+th.sorted::after { content: " ▾"; }
+th.sorted.asc::after { content: " ▴"; }
+td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--surface-2); }
+td.name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+td.code { color: var(--text-2); font-size: 12px; }
+.av { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.bar { width: 56px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--s1); border-radius: 3px; }
+.tag { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; }
+.tag.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.tag.bad { background: var(--bad-bg); color: var(--bad-ink); }
+.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--text-2); font-size: 12px; }
+.pager div { display: flex; gap: 6px; }
+.note { color: var(--text-2); font-size: 12px; margin-top: 16px; line-height: 1.6; }
+
+@media (max-width: 1000px) {
+  .slicers { grid-template-columns: 1fr 1fr; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .charts { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .slicers { grid-template-columns: 1fr; }
+  .kpi .v { font-size: 22px; }
+  .ms-panel { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Warehouse availability &amp; inventory turnover</h1>
+      <div class="sub" id="subtitle">Distribution centre · daily closing stock</div>
+    </div>
+    <div style="display:flex; gap:8px">
+      <button class="btn" id="reset">Reset filters</button>
+      <button class="btn" id="theme" aria-label="Toggle dark mode">◐</button>
+    </div>
+  </header>
+
+  <section class="card slicers" aria-label="Filters">
+    <div class="slicer">
+      <label class="lbl">Duration</label>
+      <div class="dates">
+        <input type="date" id="from" aria-label="From date"> <span class="sub">to</span> <input type="date" id="to" aria-label="To date">
+      </div>
+      <div class="chips" id="quick">
+        <button class="chip" data-days="7">Last 7 days</button>
+        <button class="chip" data-days="30">Last 30 days</button>
+        <button class="chip" data-days="90">Last 90 days</button>
+        <button class="chip" data-days="0">All</button>
+      </div>
+    </div>
+    <div class="slicer">
+      <label class="lbl">Product code</label>
+      <div class="ms" id="ms-code"></div>
+    </div>
+    <div class="slicer">
+      <label class="lbl">Product name</label>
+      <div class="ms" id="ms-name"></div>
+    </div>
+    <div class="slicer sub" id="sel-info" style="padding-bottom:8px; white-space:nowrap"></div>
+  </section>
+
+  <section class="kpis" aria-label="Key figures">
+    <div class="card kpi"><div class="k">Availability</div><div class="v" id="k-av">–</div><div class="d" id="k-av-d"></div></div>
+    <div class="card kpi"><div class="k">Inventory turnover</div><div class="v" id="k-to">–</div><div class="d" id="k-to-d"></div></div>
+    <div class="card kpi"><div class="k">Days of inventory</div><div class="v" id="k-doi">–</div><div class="d" id="k-doi-d"></div></div>
+    <div class="card kpi"><div class="k">Units shipped</div><div class="v" id="k-sh">–</div><div class="d" id="k-sh-d"></div></div>
+    <div class="card kpi"><div class="k">Average stock on hand</div><div class="v" id="k-st">–</div><div class="d" id="k-st-d"></div></div>
+  </section>
+
+  <section class="charts">
+    <div class="card chart-card">
+      <h2>Availability by day</h2>
+      <p>Share of selected products with stock &gt; 0 at day end</p>
+      <div class="chart-box"><canvas id="c-av" aria-label="Availability by day chart"></canvas></div>
+    </div>
+    <div class="card chart-card">
+      <h2>Stock on hand by day</h2>
+      <p>Total closing stock of selected products (units)</p>
+      <div class="chart-box"><canvas id="c-st" aria-label="Stock on hand by day chart"></canvas></div>
+    </div>
+  </section>
+
+  <section class="card table-card">
+    <div class="table-head">
+      <div>
+        <h2>By product</h2>
+        <div class="sub">Click a column to sort · click a row to filter to that product</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <input class="search" id="tsearch" placeholder="Search code or name…" aria-label="Search table">
+        <button class="btn" id="csv">Download CSV</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pager"><span id="pinfo"></span><div><button class="btn" id="prev">‹ Prev</button><button class="btn" id="next">Next ›</button></div></div>
+  </section>
+
+  <p class="note">
+    <b>Availability</b> = days a product had closing stock &gt; 0 ÷ days in the period (all selected products combined).
+    <b>Inventory turnover</b> = units shipped ÷ average daily stock on hand, for the selected period.
+    <b>Days of inventory</b> = average stock ÷ average units shipped per day: how many days the stock would last at the current shipping rate.
+  </p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="data.js"></script>
+<script>
+(() => {
+  const D = window.WS;
+  const N = D.codes.length, T = D.dates.length;
+  const nf0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+  const nf1 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const compact = v => v >= 1e6 ? nf1.format(v / 1e6) + "M" : v >= 1e4 ? nf0.format(v / 1e3) + "k" : nf0.format(v);
+  const fmtDate = s => new Date(s + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+                  set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+  // ---------- State ----------
+  const state = { from: 0, to: T - 1, sel: new Set(), sortKey: "av", sortAsc: true, page: 0, q: "" };
+  const PAGE = 50;
+
+  // ---------- Theme ----------
+  const root = document.documentElement;
+  if (store.get("ws-theme")) root.dataset.theme = store.get("ws-theme");
+  const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.getElementById("theme").onclick = () => {
+    root.dataset.theme = isDark() ? "light" : "dark"; store.set("ws-theme", root.dataset.theme); restyleCharts();
+  };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => restyleCharts());
+  const css = n => getComputedStyle(root).getPropertyValue(n).trim();
+
+  // ---------- Dates ----------
+  const fromEl = document.getElementById("from"), toEl = document.getElementById("to");
+  [fromEl, toEl].forEach(el => { el.min = D.dates[0]; el.max = D.dates[T - 1]; });
+  const nearestIdx = s => { let i = D.dates.findIndex(d => d >= s); return i < 0 ? T - 1 : i; };
+  function setRange(a, b) {
+    state.from = Math.max(0, Math.min(a, b)); state.to = Math.min(T - 1, Math.max(a, b));
+    fromEl.value = D.dates[state.from]; toEl.value = D.dates[state.to];
+    document.querySelectorAll("#quick .chip").forEach(c => {
+      const d = +c.dataset.days;
+      c.classList.toggle("on", state.to === T - 1 && (d === 0 ? state.from === 0 : state.from === T - d));
+    });
+  }
+  fromEl.onchange = () => { setRange(nearestIdx(fromEl.value || D.dates[0]), state.to); update(); };
+  toEl.onchange = () => { setRange(state.from, nearestIdx(toEl.value || D.dates[T - 1])); update(); };
+  document.querySelectorAll("#quick .chip").forEach(c => c.onclick = () => {
+    const d = +c.dataset.days; setRange(d === 0 ? 0 : Math.max(0, T - d), T - 1); update();
+  });
+
+  // ---------- Product slicers (code + name share one selection) ----------
+  const order = { code: [...Array(N).keys()].sort((a, b) => D.codes[a].localeCompare(D.codes[b])),
+                  name: [...Array(N).keys()] };
+  const slicers = [];
+  function makeSlicer(el, kind) {
+    const label = kind === "code" ? "codes" : "names";
+    el.innerHTML = `<button class="ms-btn" type="button" aria-haspopup="listbox"><span></span><b aria-hidden="true">▾</b></button>
+      <div class="ms-panel"><input class="search" placeholder="Search ${label}…" aria-label="Search ${label}">
+      <div class="ms-actions"><button type="button" data-a="all">Select shown</button><span></span><button type="button" data-a="clear">Clear</button></div>
+      <div class="ms-list" role="listbox" aria-multiselectable="true"></div></div>`;
+    const btn = el.querySelector(".ms-btn"), search = el.querySelector(".search"),
+          list = el.querySelector(".ms-list"), count = el.querySelector(".ms-actions span");
+    let shown = [];
+    const text = i => kind === "code" ? D.codes[i] : D.names[i];
+    const other = i => kind === "code" ? D.names[i] : D.codes[i];
+    function renderList() {
+      const q = search.value.trim().toLowerCase();
+      const all = order[kind].filter(i => !q || D.codes[i].toLowerCase().includes(q) || D.names[i].toLowerCase().includes(q));
+      // selected first, then the rest
+      all.sort((a, b) => (state.sel.has(b) - state.sel.has(a)));
+      shown = all;
+      const MAX = 300;
+      list.innerHTML = all.slice(0, MAX).map(i =>
+        `<label class="ms-item"><input type="checkbox" data-i="${i}" ${state.sel.has(i) ? "checked" : ""}>${esc(text(i))}<small>${esc(other(i))}</small></label>`
+      ).join("") + (all.length > MAX ? `<div class="ms-more">${nf0.format(all.length - MAX)} more – type to narrow down</div>` : "")
+        + (all.length === 0 ? `<div class="ms-more">No match</div>` : "");
+      count.textContent = `${nf0.format(all.length)} shown`;
+    }
+    function renderBtn() {
+      const n = state.sel.size;
+      btn.querySelector("span").textContent = n === 0 ? `All products` : n === 1 ? text([...state.sel][0]) : `${n} selected`;
+      btn.classList.toggle("active", n > 0);
+    }
+    btn.onclick = e => {
+      e.stopPropagation();
+      const open = !el.classList.contains("open");
+      document.querySelectorAll(".ms.open").forEach(m => m.classList.remove("open"));
+      if (open) { el.classList.add("open"); renderList(); search.focus(); }
+    };
+    el.querySelector(".ms-panel").onclick = e => e.stopPropagation();
+    search.oninput = renderList;
+    list.onchange = e => {
+      const i = +e.target.dataset.i;
+      e.target.checked ? state.sel.add(i) : state.sel.delete(i);
+      state.page = 0; update(false);
+    };
+    el.querySelector("[data-a=all]").onclick = () => { shown.forEach(i => state.sel.add(i)); renderList(); state.page = 0; update(false); };
+    el.querySelector("[data-a=clear]").onclick = () => { state.sel.clear(); renderList(); state.page = 0; update(false); };
+    const s = { renderBtn, renderList, el };
+    slicers.push(s);
+    return s;
+  }
+  makeSlicer(document.getElementById("ms-code"), "code");
+  makeSlicer(document.getElementById("ms-name"), "name");
+  document.addEventListener("click", () => document.querySelectorAll(".ms.open").forEach(m => m.classList.remove("open")));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".ms.open").forEach(m => m.classList.remove("open")); });
+
+  document.getElementById("reset").onclick = () => {
+    state.sel.clear(); state.q = ""; document.getElementById("tsearch").value = ""; state.page = 0;
+    setRange(0, T - 1); update();
+  };
+
+  // ---------- Calculation ----------
+  let rows = [];
+  function compute() {
+    const a = state.from, b = state.to, days = b - a + 1;
+    const ids = state.sel.size ? [...state.sel] : [...Array(N).keys()];
+    const inStock = new Float64Array(days), totStock = new Float64Array(days);
+    let sumIn = 0, sumAvg = 0, sumShip = 0, oosProducts = 0;
+    rows = ids.map(i => {
+      const st = D.stock[i], sh = D.shipped[i];
+      let inS = 0, sumS = 0, ship = 0;
+      for (let d = a; d <= b; d++) {
+        const v = st[d];
+        if (v > 0) { inS++; inStock[d - a]++; }
+        sumS += v; totStock[d - a] += v; ship += sh[d];
+      }
+      const avg = sumS / days;
+      sumIn += inS; sumAvg += avg; sumShip += ship;
+      if (inS < days) oosProducts++;
+      return { i, code: D.codes[i], name: D.names[i], cat: D.cats[i],
+               av: inS / days, oos: days - inS, avg, ship,
+               to: avg > 0 ? ship / avg : null,
+               doi: ship > 0 ? avg / (ship / days) : null };
+    });
+    return { days, n: ids.length, av: sumIn / (ids.length * days), to: sumAvg > 0 ? sumShip / sumAvg : null,
+             doi: sumShip > 0 ? sumAvg / (sumShip / days) : null, ship: sumShip, avg: sumAvg,
+             oosProducts, avDaily: Array.from(inStock, v => v / ids.length * 100), stDaily: Array.from(totStock) };
+  }
+
+  // ---------- Charts ----------
+  Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+  Chart.defaults.font.size = 11;
+  const common = () => ({
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false },
+      tooltip: { backgroundColor: css("--surface"), titleColor: css("--text"), bodyColor: css("--text"),
+                 borderColor: css("--line"), borderWidth: 1, padding: 10, displayColors: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: css("--text-2"), maxTicksLimit: 7, maxRotation: 0 }, border: { color: css("--line") } },
+      y: { grid: { color: css("--grid") }, ticks: { color: css("--text-2") }, border: { display: false } } }
+  });
+  const avChart = new Chart(document.getElementById("c-av"), {
+    type: "line",
+    data: { labels: [], datasets: [{ data: [], borderColor: css("--s1"), backgroundColor: "transparent", borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .25 }] },
+    options: Object.assign(common(), {})
+  });
+  const stChart = new Chart(document.getElementById("c-st"), {
+    type: "line",
+    data: { labels: [], datasets: [{ data: [], borderColor: css("--s1"), backgroundColor: css("--accent-soft"), fill: true, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .25 }] },
+    options: common()
+  });
+  avChart.options.scales.y.ticks.callback = v => v + "%";
+  avChart.options.plugins.tooltip.callbacks = { label: c => `Availability: ${nf1.format(c.parsed.y)}%` };
+  stChart.options.scales.y.ticks.callback = v => compact(v);
+  stChart.options.plugins.tooltip.callbacks = { label: c => `Stock on hand: ${nf0.format(c.parsed.y)} units` };
+  function restyleCharts() {
+    [avChart, stChart].forEach(ch => {
+      const o = common();
+      ch.options.scales.x.ticks.color = o.scales.x.ticks.color; ch.options.scales.x.border.color = o.scales.x.border.color;
+      ch.options.scales.y.ticks.color = o.scales.y.ticks.color; ch.options.scales.y.grid.color = o.scales.y.grid.color;
+      Object.assign(ch.options.plugins.tooltip, { backgroundColor: css("--surface"), titleColor: css("--text"), bodyColor: css("--text"), borderColor: css("--line") });
+      ch.data.datasets[0].borderColor = css("--s1");
+    });
+    stChart.data.datasets[0].backgroundColor = css("--accent-soft");
+    avChart.update("none"); stChart.update("none");
+  }
+
+  // ---------- Table ----------
+  const cols = [
+    { k: "code", t: "Code" }, { k: "name", t: "Product name" }, { k: "cat", t: "Category" },
+    { k: "av", t: "Availability" }, { k: "oos", t: "Out-of-stock days" }, { k: "avg", t: "Avg stock" },
+    { k: "ship", t: "Units shipped" }, { k: "to", t: "Turnover" }, { k: "doi", t: "Days of inventory" }
+  ];
+  const thead = document.getElementById("thead");
+  thead.innerHTML = cols.map(c => `<th data-k="${c.k}" scope="col">${c.t}</th>`).join("");
+  thead.onclick = e => {
+    const k = e.target.dataset.k; if (!k) return;
+    if (state.sortKey === k) state.sortAsc = !state.sortAsc;
+    else { state.sortKey = k; state.sortAsc = ["code", "name", "cat", "av", "to"].includes(k); }
+    state.page = 0; renderTable();
+  };
+  document.getElementById("tsearch").oninput = e => { state.q = e.target.value.trim().toLowerCase(); state.page = 0; renderTable(); };
+  document.getElementById("prev").onclick = () => { state.page--; renderTable(); };
+  document.getElementById("next").onclick = () => { state.page++; renderTable(); };
+  document.getElementById("tbody").onclick = e => {
+    const tr = e.target.closest("tr"); if (!tr) return;
+    state.sel = new Set([+tr.dataset.i]); state.page = 0; update(false);
+  };
+
+  function filteredSorted() {
+    const q = state.q;
+    const list = q ? rows.filter(r => r.code.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)) : rows.slice();
+    const k = state.sortKey, dir = state.sortAsc ? 1 : -1;
+    list.sort((x, y) => {
+      const a = x[k], b = y[k];
+      if (a === null) return 1; if (b === null) return -1;
+      return (typeof a === "string" ? a.localeCompare(b) : a - b) * dir;
+    });
+    return list;
+  }
+  function renderTable() {
+    const list = filteredSorted();
+    const pages = Math.max(1, Math.ceil(list.length / PAGE));
+    state.page = Math.max(0, Math.min(state.page, pages - 1));
+    const slice = list.slice(state.page * PAGE, state.page * PAGE + PAGE);
+    document.getElementById("tbody").innerHTML = slice.map(r => {
+      const pct = r.av * 100;
+      const tag = pct < 80 ? `<span class="tag bad">Low</span>` : pct < 95 ? `<span class="tag warn">Watch</span>` : "";
+      return `<tr data-i="${r.i}">
+        <td class="code">${r.code}</td><td class="name" title="${esc(r.name)}">${esc(r.name)}</td><td>${esc(r.cat)}</td>
+        <td><span class="av">${tag}${nf1.format(pct)}%<span class="bar"><i style="width:${pct}%"></i></span></span></td>
+        <td>${nf0.format(r.oos)}</td><td>${nf0.format(r.avg)}</td><td>${nf0.format(r.ship)}</td>
+        <td>${r.to === null ? "–" : nf1.format(r.to) + "×"}</td><td>${r.doi === null ? "–" : nf1.format(r.doi)}</td></tr>`;
+    }).join("") || `<tr><td colspan="9" style="text-align:center; color:var(--text-2); padding:24px">No products match</td></tr>`;
+    document.querySelectorAll("#thead th").forEach(th => {
+      th.classList.toggle("sorted", th.dataset.k === state.sortKey);
+      th.classList.toggle("asc", th.dataset.k === state.sortKey && state.sortAsc);
+      th.setAttribute("aria-sort", th.dataset.k === state.sortKey ? (state.sortAsc ? "ascending" : "descending") : "none");
+    });
+    document.getElementById("pinfo").textContent = list.length
+      ? `${nf0.format(state.page * PAGE + 1)}–${nf0.format(Math.min(list.length, (state.page + 1) * PAGE))} of ${nf0.format(list.length)} products`
+      : "0 products";
+    document.getElementById("prev").disabled = state.page === 0;
+    document.getElementById("next").disabled = state.page >= pages - 1;
+  }
+
+  document.getElementById("csv").onclick = () => {
+    const list = filteredSorted();
+    const head = ["Product_Code", "Product_Name", "Category", "Availability_%", "Out_of_stock_days", "Avg_stock", "Units_shipped", "Turnover", "Days_of_inventory"];
+    const q = v => `"${String(v).replace(/"/g, '""')}"`;
+    const lines = [head.join(",")].concat(list.map(r => [q(r.code), q(r.name), q(r.cat), (r.av * 100).toFixed(2), r.oos,
+      r.avg.toFixed(1), r.ship, r.to === null ? "" : r.to.toFixed(2), r.doi === null ? "" : r.doi.toFixed(1)].join(",")));
+    const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `availability_turnover_${D.dates[state.from]}_to_${D.dates[state.to]}.csv`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  // ---------- Render ----------
+  function update(resetPage = true) {
+    if (resetPage) state.page = 0;
+    const r = compute();
+    const set = (id, v) => document.getElementById(id).textContent = v;
+    set("k-av", nf1.format(r.av * 100) + "%");
+    set("k-av-d", `${nf0.format(r.oosProducts)} of ${nf0.format(r.n)} products had a stock-out`);
+    set("k-to", r.to === null ? "–" : nf1.format(r.to) + "×");
+    set("k-to-d", r.to === null ? "" : `in ${r.days} days · ≈ ${nf1.format(r.to * 365 / r.days)}× per year`);
+    set("k-doi", r.doi === null ? "–" : nf1.format(r.doi));
+    set("k-doi-d", "days of stock at current shipping rate");
+    set("k-sh", compact(r.ship));
+    set("k-sh-d", `${nf0.format(r.ship / r.days)} units per day`);
+    set("k-st", compact(r.avg));
+    set("k-st-d", "units on an average day");
+    set("subtitle", `Distribution centre · ${fmtDate(D.dates[state.from])} – ${fmtDate(D.dates[state.to])} (${r.days} days)`);
+    set("sel-info", state.sel.size ? `${nf0.format(state.sel.size)} product${state.sel.size > 1 ? "s" : ""} selected` : `All ${nf0.format(N)} products`);
+
+    const labels = D.dates.slice(state.from, state.to + 1).map(s => new Date(s + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
+    avChart.data.labels = labels; avChart.data.datasets[0].data = r.avDaily;
+    const mn = Math.min(...r.avDaily);
+    avChart.options.scales.y.min = mn >= 90 ? Math.floor(mn - 1) : mn >= 50 ? Math.floor(mn / 10) * 10 : 0;
+    avChart.options.scales.y.max = 100;
+    avChart.update("none");
+    stChart.data.labels = labels; stChart.data.datasets[0].data = r.stDaily; stChart.update("none");
+
+    slicers.forEach(s => { s.renderBtn(); if (s.el.classList.contains("open")) s.renderList(); });
+    renderTable();
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+  setRange(0, T - 1);
+  update();
+})();
+</script>
+</body>
+</html>
